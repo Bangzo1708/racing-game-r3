@@ -70,15 +70,17 @@ function checkInputs() {
 function makeReadable(root) {
   // The grader reads the outputs as another user, so every file and
   // directory left behind must be readable by everyone.
-  const walk = (dir) => {
-    chmodSync(dir, 0o755);
+  // Never chmod the output directory itself: in the grader it is a
+  // root-owned mount point and chmodding it fails EPERM as uid 65534.
+  const walk = (dir, isRoot) => {
+    if (!isRoot) chmodSync(dir, 0o755);
     for (const entry of readdirSync(dir, { withFileTypes: true })) {
       const path = join(dir, entry.name);
-      if (entry.isDirectory()) walk(path);
+      if (entry.isDirectory()) walk(path, false);
       else if (entry.isFile()) chmodSync(path, 0o644);
     }
   };
-  walk(root);
+  walk(root, true);
 }
 
 const problems = checkInputs();
